@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 const root=path.resolve('public');
-const pages=['index.html','privacidade.html','404.html'];
+const pages=['index.html','privacidade.html','404.html','plantoes/index.html'];
 const files=fs.readdirSync(path.join(root,'assets'));
 const all=[];
 for(const page of pages){

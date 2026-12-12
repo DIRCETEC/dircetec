@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1020">
+  <meta name="robots" content="noindex">
+  <title>Meus Plantões | DIRCE Tecnologia</title>
+  <link rel="icon" href="/assets/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/plantoes/app.css">
+  <script src="/plantoes/app.mjs" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="/" aria-label="Início da DIRCE Tecnologia"><img src="/assets/simbolo-dirce.webp" alt=""> DIRCE<span>TECNOLOGIA</span></a>
+      <button id="backup-open" class="button quiet" type="button">Backup</button>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="page-heading" aria-labelledby="title">
+      <div>
+        <h1 id="title">Meus Plantões</h1>
+        <p>Registre os plantões que você fez e acompanhe seus pagamentos.</p>
+      </div>
+      <button class="button primary new-shift" type="button"><span aria-hidden="true">+</span> Novo plantão</button>
+    </section>
+
+    <section class="summary-panel" aria-labelledby="summary-title">
+      <div class="section-heading">
+        <h2 id="summary-title">Resumo do período</h2>
+        <div class="period">
+          <label class="sr-only" for="month">Mês de início do plantão</label>
+          <input type="month" id="month">
+          <button class="button quiet" id="all-months" type="button" aria-pressed="false">Todos os meses</button>
+        </div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><span>Total dos plantões</span><strong id="total">R$ 0,00</strong><small id="summary-count">0 plantões</small></div>
+        <div class="metric paid"><span>Recebido</span><strong id="received">R$ 0,00</strong><small id="received-count">0 pagos</small></div>
+        <div class="metric pending"><span>A receber</span><strong id="outstanding">R$ 0,00</strong><small id="outstanding-count">0 pendentes</small></div>
+      </div>
+    </section>
+
+    <section class="history" aria-labelledby="history-title">
+      <div class="section-heading history-heading">
+        <h2 id="history-title">Histórico de plantões</h2>
+        <div class="filters">
+          <label class="sr-only" for="clinic-filter">Filtrar por clínica</label>
+          <select id="clinic-filter"><option value="">Todas as clínicas</option></select>
+          <label class="sr-only" for="status-filter">Filtrar por pagamento</label>
+          <select id="status-filter">
+            <option value="">Todos os pagamentos</option>
+            <option value="paid">Pagos</option>
+            <option value="pending">Pendentes</option>
+            <option value="overdue">Atrasados</option>
+          </select>
+        </div>
+      </div>
+      <div id="history-list" class="history-list"></div>
+      <div id="empty" class="empty" hidden>
+        <div class="empty-icon" aria-hidden="true"><i></i><i></i><i></i></div>
+        <h3 id="empty-title"></h3>
+        <p id="empty-text"></p>
+        <button class="button primary new-shift" id="empty-add" type="button">Registrar plantão</button>
+      </div>
+    </section>
+    <p class="storage-note">Seus registros ficam neste navegador. Use o backup para guardar uma cópia ou transferir para outro dispositivo.</p>
+    <p id="notice" class="notice" role="status"></p>
+  </main>
+
+  <dialog id="shift-dialog" aria-labelledby="form-title">
+    <form id="shift-form">
+      <div class="section-heading dialog-heading">
+        <h2 id="form-title">Novo plantão</h2>
+        <button class="button quiet close-dialog" type="button">Fechar</button>
+      </div>
+      <div class="fields">
+        <label class="wide">Clínica
+          <input name="clinic" placeholder="Nome da clínica" list="clinics" maxlength="100" required>
+          <datalist id="clinics"></datalist>
+        </label>
+        <label>Início do plantão
+          <input name="start" type="datetime-local" required>
+        </label>
+        <label>Fim do plantão
+          <input name="end" type="datetime-local" required>
+        </label>
+        <label>Valor combinado (R$)
+          <input name="amount" type="text" inputmode="decimal" placeholder="0,00" maxlength="16" required>
+        </label>
+        <label>Situação do pagamento
+          <select name="status"><option value="pending">Pendente</option><option value="paid">Pago</option></select>
+        </label>
+        <label>Previsão de pagamento
+          <input name="due" type="date">
+        </label>
+        <label id="paid-date-field" hidden>Data do pagamento
+          <input name="paidDate" type="date">
+        </label>
+        <label class="wide">Observações <span class="optional">(opcional)</span>
+          <textarea name="notes" rows="3" maxlength="1000" placeholder="Ex.: pago via Pix"></textarea>
+        </label>
+      </div>
+      <p id="form-error" class="error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="button danger" id="delete-shift" type="button" hidden>Excluir plantão</button>
+        <button class="button primary save-shift" type="submit">Salvar plantão</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title">
+    <div class="section-heading dialog-heading"><h2 id="delete-title">Excluir plantão?</h2></div>
+    <p id="delete-description"></p>
+    <div class="dialog-actions">
+      <button class="button quiet close-dialog" type="button">Cancelar</button>
+      <button class="button danger" id="confirm-delete" type="button">Excluir</button>
+    </div>
+  </dialog>
+
+  <dialog id="backup-dialog" aria-labelledby="backup-title">
+    <div class="section-heading dialog-heading">
+      <h2 id="backup-title">Backup dos plantões</h2>
+      <button class="button quiet close-dialog" type="button">Fechar</button>
+    </div>
+    <p>Baixe uma cópia de todos os registros ou importe um backup. Se um plantão já estiver no seu histórico, o registro atual será mantido.</p>
+    <input id="backup-file" type="file" accept=".json,application/json" hidden>
+    <p id="backup-error" class="error" role="alert" hidden></p>
+    <div class="dialog-actions">
+      <button class="button quiet" id="backup-import" type="button">Importar backup</button>
+      <button class="button primary" id="backup-export" type="button">Baixar backup</button>
+    </div>
+  </dialog>
+
+  <template id="shift-row">
+    <article class="shift">
+      <div class="date-tile" aria-hidden="true"><strong class="day"></strong><span class="short-month"></span></div>
+      <div class="shift-info">
+        <h3 class="clinic"></h3>
+        <p class="time-range"></p>
+        <p class="notes" hidden></p>
+      </div>
+      <div class="shift-payment">
+        <strong class="amount"></strong>
+        <span class="status"></span>
+        <small class="payment-date"></small>
+      </div>
+      <div class="row-actions">
+        <button type="button" class="button mark-paid">Marcar pago</button>
+        <button type="button" class="button quiet edit">Editar</button>
+      </div>
+    </article>
+  </template>
+</body>
+</html>
